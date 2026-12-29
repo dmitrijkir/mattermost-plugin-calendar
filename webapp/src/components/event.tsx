@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Client4 } from 'mattermost-redux/client';
 import { UserProfile } from 'mattermost-redux/types/users';
+import {displayUsername} from 'mattermost-redux/utils/user_utils';
 import { Channel } from 'mattermost-redux/types/channels';
 
 import { useDispatch, useSelector } from 'react-redux';
@@ -110,7 +111,7 @@ const EventModalComponent = () => {
     const selectedEvent = useSelector(selectSelectedEvent);
     const isOpenEventModal = useSelector(selectIsOpenEventModal);
 
-    const displayNameSettings = useSelector(getTeammateNameDisplaySetting);
+    const displayNameSettings = useSelector(getTeammateNameDisplaySetting) || 'username';
 
     const CurrentTeamId = useSelector(getCurrentTeamId);
     const CurrentTeam = useSelector(getCurrentTeam);
@@ -399,22 +400,6 @@ const EventModalComponent = () => {
         mounted = false;
     }, [selectedEvent]);
 
-    const getDisplayUserName = (user: UserProfile) => {
-        if (displayNameSettings === 'full_name') {
-            return user.first_name + ' ' + user.last_name;
-        }
-        if (displayNameSettings === 'username') {
-            return user.username;
-        }
-
-        if (displayNameSettings === 'nickname_full_name') {
-            if (user.nickname !== '') {
-                return user.nickname;
-            }
-            return user.first_name + ' ' + user.last_name;
-        }
-    };
-
     const repeatOnSelect = (event: SelectionEvents, data: OptionOnSelectData) => {
         if (data.optionValue === 'custom') {
             setRepeatOption('Custom');
@@ -435,7 +420,7 @@ const EventModalComponent = () => {
 
         return (<span className='added-user-badge-container'>
             <Persona
-                name={getDisplayUserName(props.user)}
+                name={displayUsername(props.user, displayNameSettings)}
                 avatar={{ color: 'colorful' }}
                 presence={{ status: stat }}
             />
@@ -754,14 +739,21 @@ const EventModalComponent = () => {
                                                     if (UserStatusSelector[user.id] === 'online') {
                                                         stat = 'available';
                                                     }
-                                                    return (<Option text={user.id}>
-                                                        <Persona
-                                                            name={getDisplayUserName(user)}
-                                                            className='user-list-item'
-                                                            as='div'
-                                                            presence={{ status: stat }}
-                                                        />
-                                                    </Option>);
+                                                    const name = displayUsername(user, displayNameSettings);
+                                                    return (
+                                                        <Option
+                                                            key={user.id}
+                                                            text={name}
+                                                            value={user.id}
+                                                        >
+                                                            <Persona
+                                                                name={name}
+                                                                className='user-list-item'
+                                                                as='div'
+                                                                presence={{status: stat}}
+                                                            />
+                                                        </Option>
+                                                    );
                                                 })}
 
                                                 {usersAutocomplete.length === 0 ? (

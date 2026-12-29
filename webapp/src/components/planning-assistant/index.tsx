@@ -22,6 +22,7 @@ import {
 import {ChevronLeft24Regular, ChevronRight24Regular} from '@fluentui/react-icons';
 import {DialogOpenChangeEventHandler} from '@fluentui/react-dialog';
 import {UserProfile} from 'mattermost-redux/types/users';
+import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
 import {useDispatch, useSelector} from 'react-redux';
 import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
@@ -52,7 +53,7 @@ interface UsersListProps {
 }
 
 function PlanningAssistant(props: FindFreeTimeProps) {
-    const displayNameSettings = useSelector(getTeammateNameDisplaySetting);
+    const displayNameSettings = useSelector(getTeammateNameDisplaySetting) || 'username';
     const membersAddedInEvent = useSelector(getMembersAddedInEvent);
     const selectedEventTime = useSelector(getSelectedEventTime);
     const settings = useSelector(getCalendarSettings);
@@ -89,26 +90,6 @@ function PlanningAssistant(props: FindFreeTimeProps) {
             setIsLoading(false);
         });
     }, [props.open, currentDate, duration]);
-
-    const getDisplayUserName = (user: UserProfile | undefined) => {
-        if (user === undefined) {
-            return '';
-        }
-
-        if (displayNameSettings === 'full_name') {
-            return user.first_name + ' ' + user.last_name;
-        }
-        if (displayNameSettings === 'username') {
-            return user.username;
-        }
-
-        if (displayNameSettings === 'nickname_full_name') {
-            if (user.nickname !== '') {
-                return user.nickname;
-            }
-            return user.first_name + ' ' + user.last_name;
-        }
-    };
 
     function BuildHeader(props: BuildTimeLineProps) {
         const current = new Date();
@@ -232,10 +213,14 @@ function PlanningAssistant(props: FindFreeTimeProps) {
         return (
             <>
                 {Object.keys(usersAvailability.users).map((key) => {
+                    const user = membersById.get(key);
                     return (
-                        <div className='find-free-time-table-users-row'>
+                        <div
+                            key={key}
+                            className='find-free-time-table-users-row'
+                        >
                             <Persona
-                                name={getDisplayUserName(membersById.get(key))}
+                                name={user ? displayUsername(user, displayNameSettings) : ''}
                             />
                         </div>
                     );
